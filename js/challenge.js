@@ -15,6 +15,7 @@
   const fmtLong = (s) => (s >= 60 ? `${Math.floor(s / 60)}분${s % 60 ? ` ${s % 60}초` : ""}` : `${s}초`);
   const BREAK_MS = 1500;   // 이만큼 점프가 없으면 끊김
   const LOST_MS = 1200;    // 이만큼 몸이 안 보이면 끊김
+  const HEARTS = 3;        // 연속·오래 뛰기: 끊길 때마다 하나씩 잃고, 다 잃으면 끝
 
   // ---------- 소리 ----------
   let ac = null, soundOn = true;
@@ -93,10 +94,10 @@
     return `<div class="npc"><div class="npc-face">${JumpSeals.coachSVG()}</div><div class="npc-talk"><span class="npc-name">콩콩 코치</span><p>${text}</p></div></div>`;
   }
   const ruleText = (g) => ({
-    streak: `줄에 안 걸리고 <b>연속 ${g.n}개</b>를 뛰면 성공! 줄에 걸리거나 멈추면 <b>탈락</b>이야.`,
+    streak: `시간 안에 한 번이라도 <b>연속 ${g.n}개</b>를 뛰면 성공! 줄에 걸리거나 멈추면 <b>하트 1개</b>가 줄고 그 자리에서 다시 시작해. 하트 3개를 다 잃으면 끝!`,
     speed: `<b>${g.sec}초 동안 ${g.n}개 이상</b> 뛰면 성공! 걸려도 다시 뛰면 이어서 세. 줄을 넘은 것만 세.`,
     sets: `<b>연속 ${g.n}개</b>를 <b>두 번</b> 하면 성공! 한 세트 끝나면 쉬었다 해도 돼. 걸리면 그 세트만 다시 세.`,
-    endure: `<b>${fmtLong(g.sec)} 동안</b> 안 걸리고 계속 뛰면 성공! 줄에 걸리거나 멈추면 <b>탈락</b>.`,
+    endure: `<b>${fmtLong(g.sec)} 동안</b> 안 걸리고 계속 뛰면 성공! 줄에 걸리거나 멈추면 <b>하트 1개</b>가 줄고 처음부터 다시 재. 하트 3개를 다 잃으면 끝!`,
   }[g.type]);
 
   // ---------- 1. 퀘스트 창 ----------
@@ -253,11 +254,12 @@
   function run(camOk) {
     const seal = cur.seal, g = seal.goal;
     const limit = g.type === "speed" || g.type === "free" ? g.sec : g.limit;
+    const hearted = g.type === "streak" || g.type === "endure";
     layer.innerHTML = `<div class="hud judge-hud">
       ${camOk ? `<video class="cam" id="cam" autoplay playsinline muted></video>` : `<div class="cam sim-bg"></div>`}
       <canvas class="cam pose" id="pose"></canvas>
       <div class="hud-shade"></div>
-      <div class="hud-top"><span class="hud-quest">${esc(seal.mission)}</span><span class="hud-time" id="hTime">${fmt(limit)}</span></div>
+      <div class="hud-top"><span class="hud-quest">${esc(seal.mission)}</span>${hearted ? `<span class="hud-hearts" id="hHearts" aria-label="하트 ${HEARTS}개">${"❤️".repeat(HEARTS)}</span>` : ""}<span class="hud-time" id="hTime">${fmt(limit)}</span></div>
       <div class="hud-mid">
         <div class="hud-big" id="hBig"></div>
         <div class="hud-sub" id="hSub"></div>
@@ -273,7 +275,7 @@
     el("hSub").textContent = "폰을 세워 두고, 아이는 네모 칸 안에 서 줘";
 
     const det = new JumpPose.JumpDetector();
-    const S = { count: 0, combo: 0, best: 0, sets: 0, breaks: [], contStart: 0, endureBest: 0, lastJump: 0, lastSeen: 0, fever: false, wrist: [] };
+    const S = { lives: HEARTS, count: 0, combo: 0, best: 0, sets: 0, breaks: [], contStart: 0, endureBest: 0, lastJump: 0, lastSeen: 0, fever: false, wrist: [] };
     let phase = "ready", t0 = 0, seenSince = 0, raf = 0;
 
     let lock = null;
@@ -311,8 +313,19 @@
     function onBreak(t, why) {
       endFever();
       S.breaks.push(t - t0);
-      // 연속·오래 뛰기는 걸리거나 멈추면 바로 탈락. 2세트는 그 세트만 다시, 30초·1분 도전은 이어서 센다.
-      if (g.type === "streak" || g.type === "endure") { beep(220, 0.25, 0.18, "sawtooth"); return finish(false, why === "화면 밖으로 나갔어!" ? "화면 밖으로 나갔어. 머리부터 발끝까지 보이는 자리에서 뛰어 줘!" : "줄에 걸렸거나 멈췄어. 탈락! 다시 도전해 보자"); }
+      // 연속·오래 뛰기는 끊기면 하트 1개를 잃고 그 자리에서 이어서 한다(연속은 0부터, 오래 뛰기는 시간을 처음부터).
+      // 하트를 다 잃으면 끝. AI 가 잠깐 놓친 것 한 번으로 판이 끝나지 않게 하려는 것이다.
+      // 2세트는 그 세트만 다시, 30초·1분 도전은 이어서 센다.
+      if (hearted) {
+        S.lives--; S.combo = 0; S.contStart = 0;
+        const h = el("hHearts");
+        if (h) { h.textContent = "❤️".repeat(S.lives) + "🤍".repeat(HEARTS - S.lives); h.setAttribute("aria-label", `하트 ${S.lives}개 남음`); h.classList.remove("lost"); void h.offsetWidth; h.classList.add("lost"); }
+        beep(220, 0.25, 0.18, "sawtooth");
+        if (S.lives <= 0) return finish(false, why === "화면 밖으로 나갔어!" ? "하트를 다 썼어. 머리부터 발끝까지 보이는 자리에서 뛰어 줘!" : "하트를 다 썼어. 조금 쉬었다가 다시 도전해 보자!");
+        if (g.type === "streak") el("hBig").textContent = "0";
+        showJudge(`💔 ${why} 하트 ${S.lives}개 남았어`, "ms"); say(`하트 ${S.lives}개 남았어`);
+        return;
+      }
       if (g.type === "sets" || g.type === "free") { S.combo = 0; if (g.type === "sets") el("hBig").textContent = "0"; }
       S.contStart = 0;
       showJudge(why, "ms"); beep(220, 0.25, 0.18, "sawtooth");
