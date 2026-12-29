@@ -242,10 +242,16 @@
 
     // ---------- 퀘스트 창 ----------
     ["=콩콩 코치", "Coach Boing"],
-    ["줄에 안 걸리고 <b>연속 {#}개</b>를 뛰면 성공! 줄에 걸리거나 멈추면 <b>탈락</b>이야.", "Jump <b>$1 in a row</b> without tripping to win! Trip or stop and you're <b>out</b>."],
+    ["시간 안에 한 번이라도 <b>연속 {#}개</b>를 뛰면 성공! 줄에 걸리거나 멈추면 <b>하트 1개</b>가 줄고 그 자리에서 다시 시작해. 하트 3개를 다 잃으면 끝!", "Jump <b>$1 in a row</b> at least once before time runs out! Trip or stop and you lose <b>1 heart</b>, then start again right away. Lose all 3 hearts and it's over!"],
     ["<b>{#}초 동안 {#}개 이상</b> 뛰면 성공! 걸려도 다시 뛰면 이어서 세. 줄을 넘은 것만 세.", "Do <b>$2 or more in $1 sec</b> to win! If you trip, keep going and the count continues. Only real rope jumps count."],
     ["<b>연속 {#}개</b>를 <b>두 번</b> 하면 성공! 한 세트 끝나면 쉬었다 해도 돼. 걸리면 그 세트만 다시 세.", "Do <b>$1 in a row</b>, <b>twice</b>! You can rest between sets. If you trip, only that set restarts."],
-    ["<b>{*} 동안</b> 안 걸리고 계속 뛰면 성공! 줄에 걸리거나 멈추면 <b>탈락</b>.", "Keep jumping <b>for $1</b> without tripping to win! Trip or stop and you're <b>out</b>."],
+    ["<b>{*} 동안</b> 안 걸리고 계속 뛰면 성공! 줄에 걸리거나 멈추면 <b>하트 1개</b>가 줄고 처음부터 다시 재. 하트 3개를 다 잃으면 끝!", "Keep jumping <b>for $1</b> without tripping to win! Trip or stop and you lose <b>1 heart</b> and the timer restarts. Lose all 3 hearts and it's over!"],
+    ["하트를 다 썼어. 머리부터 발끝까지 보이는 자리에서 뛰어 줘!", "Out of hearts. Jump where you're visible head to toe!"],
+    ["하트를 다 썼어. 조금 쉬었다가 다시 도전해 보자!", "Out of hearts. Take a short break and try again!"],
+    ["💔 {*} 하트 {#}개 남았어", "💔 $1 $2 hearts left"],
+    ["하트 {#}개 남았어", "$1 hearts left"],
+    ["하트 {#}개 남음", "$1 hearts left"],
+    ["하트 {#}개", "$1 hearts"],
     ["{*}, 새 퀘스트야! 이번엔 <b>{*}</b>이야.", "$1, new quest! This time it's <b>$2</b>."],
     ["=목표", "Goal"],
     ["=보상", "Reward"],
